@@ -4,7 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
-	"github.com/example/schwifty-go/internal/regdata"
+	"github.com/boolangery/bankdir/internal/regdata"
 	"io/fs"
 	"path"
 	"regexp"

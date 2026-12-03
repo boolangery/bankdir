@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	schwifty "github.com/example/schwifty-go"
+	schwifty "github.com/boolangery/bankdir"
 )
 
 func ExampleParseIBAN() {

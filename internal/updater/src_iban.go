@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/example/schwifty-go/internal/regdata"
+	"github.com/boolangery/bankdir/internal/regdata"
 )
 
 // The SWIFT IBAN registry. swift.com usually rejects automated downloads, so the registry

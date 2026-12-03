@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/example/schwifty-go/internal/regdata"
+	"github.com/boolangery/bankdir/internal/regdata"
 )
 
 // --- SCL directory of the Deutsche Bundesbank ---

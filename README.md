@@ -17,7 +17,7 @@ up to date from the official sources every week. No dependencies beyond the stan
   `encoding.TextMarshaler`/`TextUnmarshaler` on `IBAN` and `BIC` for JSON and other formats.
 
 ```go
-import schwifty "github.com/example/schwifty-go"
+import schwifty "github.com/boolangery/bankdir"
 
 iban, err := schwifty.ParseIBAN("DE89 3704 0044 0532 0130 00", schwifty.WithBBANValidation())
 if errors.Is(err, schwifty.ErrInvalidChecksumDigits) { /* ... */ }
@@ -39,7 +39,7 @@ random, _ := schwifty.RandomIBAN(schwifty.RandomOptions{CountryCode: "FR"})
 ```
 
 ```go
-import "github.com/example/schwifty-go/bicdir"
+import "github.com/boolangery/bankdir/bicdir"
 
 inst, ok := bicdir.Lookup("BNPAFRPPXXX") // legal name, LEI, country and city of the holder
 ```

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/example/schwifty-go/internal/regdata"
+	"github.com/boolangery/bankdir/internal/regdata"
 )
 
 // Source is an official source of registry data.

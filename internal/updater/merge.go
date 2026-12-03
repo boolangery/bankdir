@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/example/schwifty-go/internal/regdata"
+	"github.com/boolangery/bankdir/internal/regdata"
 )
 
 // Bank is a bank record as stored in data/banks.

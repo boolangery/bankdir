@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/example/schwifty-go/internal/updater"
+	"github.com/boolangery/bankdir/internal/updater"
 )
 
 func main() {

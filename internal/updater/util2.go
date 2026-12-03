@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	schwifty "github.com/example/schwifty-go"
+	schwifty "github.com/boolangery/bankdir"
 )
 
 func jsonUnmarshal(s string, v any) error { return json.Unmarshal([]byte(s), v) }

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/example/schwifty-go/internal/regdata"
+	"github.com/boolangery/bankdir/internal/regdata"
 )
 
 // fakeNet serves fixtures by URL.

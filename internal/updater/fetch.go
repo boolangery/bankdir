@@ -16,7 +16,7 @@ import (
 )
 
 // UserAgent identifies the updater to the sources. Some sources reject requests without one.
-var UserAgent = "schwifty-go registry updater (+https://github.com/example/schwifty-go)"
+var UserAgent = "schwifty-go registry updater (+https://github.com/boolangery/bankdir)"
 
 // Client fetches documents over HTTP with retries.
 type Client struct {

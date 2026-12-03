@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	schwifty "github.com/example/schwifty-go"
-	"github.com/example/schwifty-go/internal/regdata"
+	schwifty "github.com/boolangery/bankdir"
+	"github.com/boolangery/bankdir/internal/regdata"
 )
 
 // An update may retire or drop up to this share of the previously active bank codes (or
