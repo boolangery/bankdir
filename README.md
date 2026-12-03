@@ -1,7 +1,21 @@
-# schwifty-go
+<p align="center">
+  <img src="docs/gopher.png" alt="The Go gopher" width="140">
+</p>
 
-IBAN and BIC validation, bank lookup and IBAN generation for Go, with registry data kept
-up to date from the official sources every week. No dependencies beyond the standard library.
+<h1 align="center">bankdir</h1>
+
+<p align="center">
+  IBAN and BIC validation, bank lookup and IBAN generation for Go.<br>
+  Registry data refreshed every week from the official sources. No dependencies beyond the standard library.
+</p>
+
+<p align="center">
+  <a href="https://pkg.go.dev/github.com/boolangery/bankdir"><img src="https://pkg.go.dev/badge/github.com/boolangery/bankdir.svg" alt="Go Reference"></a>
+  <a href="https://github.com/boolangery/bankdir/actions/workflows/ci.yml"><img src="https://github.com/boolangery/bankdir/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+</p>
+
+## Features
 
 - **IBANs of 127 countries**: the 105 countries and territories of the SWIFT IBAN registry
   and 22 that use IBANs without being in it yet (aspirational). Structure, length and check
@@ -15,6 +29,16 @@ up to date from the official sources every week. No dependencies beyond the stan
   with the legal name, country and city of its institution.
 - Building IBANs from bank and account codes, random valid IBANs for tests, and
   `encoding.TextMarshaler`/`TextUnmarshaler` on `IBAN` and `BIC` for JSON and other formats.
+
+## Install
+
+```sh
+go get github.com/boolangery/bankdir
+```
+
+Requires Go 1.22 or later. The root package is named `schwifty`; import it under that name, as below.
+
+## Usage
 
 ```go
 import schwifty "github.com/boolangery/bankdir"
@@ -49,6 +73,17 @@ Errors match `ErrSchwifty` and their kind with `errors.Is`: `ErrInvalidLength`,
 `ErrInvalidBBANChecksum`, `ErrInvalidBankCode`, ... Where a country has national check digits
 that no known algorithm verifies, `WithBBANValidation` accepts them;
 `WithStrictNationalChecksum` reports `ErrNationalChecksumNotVerified` instead.
+
+## Packages
+
+| Package | Purpose |
+|---|---|
+| [`bankdir`](https://pkg.go.dev/github.com/boolangery/bankdir) (`schwifty`) | IBANs, BBANs, BICs, bank registry, SEPA schemes, IBAN generation |
+| [`bankdir/bicdir`](https://pkg.go.dev/github.com/boolangery/bankdir/bicdir) | worldwide BIC directory from GLEIF |
+| `cmd/schwifty-update` | command that refreshes the registry data |
+
+Everything under `internal/` (the updater, the registry file formats) is private to this module
+and may change at any time.
 
 ## Data sources
 
@@ -110,3 +145,7 @@ rebuilds the Bundesbank file from the German registry and checks that the update
 This library started as a Go port of [schwifty](https://github.com/mdomke/schwifty) by Martin
 Domke: the validation logic, the checksum methods, the logic of the source parsers and the
 initial data come from it. It is MIT licensed like schwifty; see [LICENSE](LICENSE).
+
+The Go gopher was designed by [Renee French](https://reneefrench.blogspot.com/) and is
+licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
+([go.dev/blog/gopher](https://go.dev/blog/gopher)).
