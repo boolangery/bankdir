@@ -1,0 +1,4 @@
+{"country": "MC", "source": "manual", "banks": [
+{"code":"30003","bic":"SOGEMCM1","name":"SOCIETE GENERALE SA","short":"SOCIETE GENERALE FONTVIEILLE","primary":true},
+{"code":"30004","bic":"BNPAMCM1","name":"BNP PARIBAS","primary":true}
+]}

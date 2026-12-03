@@ -1,0 +1,16 @@
+{"country": "IT", "source": "manual", "banks": [
+{"code":"01000","bic":"BITAITRRENT","name":"BANCA D'ITALIA","primary":true},
+{"code":"03442","bic":"WIDIITMM","name":"BANCA WIDIBA SPA","short":"BANCA WIDIBA","primary":true},
+{"code":"03576","bic":"BBVAITMM","name":"BANCO BILBAO VIZCAYA ARGENTARIA S.A.","short":"BANCO BILBAO VIZCAYA ARGENTARIA","primary":true},
+{"code":"07066","bic":"ICRAITRRTM0","name":"BANCA DI CREDITO COOPERATIVO DI BUCCINO E DEI COMUNI CILENTANI - SOCIETA' COOPERATIVA","short":"BCC DI BUCCINO E DEI COMUNI CILENTANI","primary":true},
+{"code":"07075","bic":"ICRAITRRTV0","name":"BANCA CENTRO - CREDITO COOPERATIVO TOSCANA-UMBRIA SOC. COOP.","short":"BANCA CENTRO - CREDITO COOPERATIVO TOSCANA-UMBRIA","primary":true},
+{"code":"08315","bic":"ICRAITRR8R0","name":"VALPOLICELLA BENACO BANCA CREDITO COOPERATIVO (VERONA) SOCIETA' COOPERATIVA","primary":true},
+{"code":"08399","bic":"ICRAITRRB30","name":"BANCA DELLE TERRE VENETE CREDITO COOPERATIVO - SOCIETA' COOPERATIVA","short":"BANCA DELLE TERRE VENETE","primary":true},
+{"code":"08430","bic":"ICRAITRRCNT","name":"CASSA RURALE ED ARTIGIANA DI CANTU' BANCA DI CREDITO COOPERATIVO SOC. COOP.","short":"CASSA RURALE ED ARTIGIANA DI CANTU' BCC","primary":true},
+{"code":"08440","bic":"ICRAITRRCAR","name":"BANCA DI CREDITO COOPERATIVO DI CARATE BRIANZA SCRI","short":"BCC DI CARATE BRIANZA","primary":true},
+{"code":"08474","bic":"ICRAITRRD60","name":"BANCA DEL PICENO CREDITO COOPERATIVO - SOCIETA' COOPERATIVA","primary":true},
+{"code":"08877","bic":"ICRAITRROD0","name":"BANCA DI CREDITO COOPERATIVO DI STARANZANO E VILLESSE SOC. COOP.","short":"BCC DI STARANZANO E VILLESSE","primary":true},
+{"code":"32532","bic":"SIGPITM1","name":"MOONEY S.P.A.","short":"MOONEY","primary":true},
+{"code":"36003","bic":"MDDLITM2","name":"FLOWE S.P.A. - SOCIETA' BENEFIT","short":"FLOWE - SOCIETA' BENEFIT","primary":true},
+{"code":"36092","bic":"QNTOITM2","name":"Olinda sas / Qonto","primary":true}
+]}

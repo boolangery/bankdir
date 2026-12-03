@@ -1,0 +1,10 @@
+{"country": "ES", "source": "manual", "banks": [
+{"code":"1563","bic":"NTSBESM1","name":"N26 BANK GMBH, SUCURSAL EN ESPAÑA","primary":true},
+{"code":"2066","bic":"UCJAES2MXXX","name":"UNICAJA BANCO, S.A.","short":"UNICAJA","primary":true},
+{"code":"6717","bic":"BNXTESM2","name":"BNEXT ELECTRONIC ISSUER, EDE, S.L.","short":"Bnext","primary":true},
+{"code":"1586","bic":"TRBKESM2XXX","name":"TRADE REPUBLIC BANK GMBH SUCURSAL EN ESPAÑA","primary":true},
+{"code":"6723","bic":"MODRESB2","name":"MODULR FINANCE B.V., SPAIN BRANCH","short":"MODULR FINANCE","primary":true},
+{"code":"1576","bic":"BUNQESM2","name":"BUNQ B.V., SUCURSAL EN ESPANA","short":"BUNQ","primary":true},
+{"code":"6707","bic":"PCRDESMM","name":"PECUNIA CARDS E.D.E., S.L.U.","short":"PECUNPAY","primary":true},
+{"code":"6893","bic":"FPESESM2","name":"FINANCIERE DES PAIEMENTS ELECTRONIQUES, SUCURSAL EN ESPANA","short":"NICKEL","primary":true}
+]}

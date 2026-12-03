@@ -1,0 +1,6 @@
+{"country": "IS", "source": "manual", "banks": [
+{"code":"03","bic":"ESJAISRE","name":"Arion Banki","primary":true},
+{"code":"01","bic":"NBIIISRE","name":"Landsbankinn","primary":true},
+{"code":"05","bic":"GLITISRE","name":"Íslandsbanki","primary":true},
+{"code":"07","bic":"MPBAISRE","name":"Kvika","primary":true}
+]}
