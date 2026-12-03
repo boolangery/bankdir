@@ -69,7 +69,7 @@ func RandomBBAN(opts RandomOptions) (BBAN, error) {
 	if values == nil {
 		values = Components{}
 	}
-	countryCode := Clean(opts.CountryCode)
+	countryCode := clean(opts.CountryCode)
 	if countryCode == "" {
 		countries := BankCountries()
 		countryCode = countries[r.IntN(len(countries))]
@@ -80,7 +80,7 @@ func RandomBBAN(opts RandomOptions) (BBAN, error) {
 	}
 
 	var bank *Bank
-	lookupBy := spec.BICLookupComponents
+	lookupBy := spec.bicLookupComponents
 	allPinned := true
 	for _, c := range lookupBy {
 		if _, ok := values[c]; !ok {
@@ -131,7 +131,7 @@ func RandomBBAN(opts RandomOptions) (BBAN, error) {
 				v = bank.BankCode
 			}
 			if v == "" {
-				v = spec.Defaults[string(c)]
+				v = spec.defaults[string(c)]
 			}
 			if v == "" {
 				v = safeSlice(random, rg.Start, rg.End)

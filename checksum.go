@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/boolangery/bankdir/internal/hooks"
 )
 
 // algorithm is a national checksum algorithm. It receives the values of the components
@@ -36,10 +38,10 @@ func lookupAlgorithm(countryCode, name string) algorithm {
 	return algorithms[countryCode+":"+name]
 }
 
-// HasNationalChecksum reports whether a national checksum algorithm is known for the
-// country and checksum method, e.g. ("DE", "13") or ("FR", "default").
-func HasNationalChecksum(countryCode, method string) bool {
-	return lookupAlgorithm(countryCode, method) != nil
+func init() {
+	hooks.HasNationalChecksum = func(countryCode, method string) bool {
+		return lookupAlgorithm(countryCode, method) != nil
+	}
 }
 
 // funcAlgo is an algorithm built from functions. validateFn and solveFn are optional.

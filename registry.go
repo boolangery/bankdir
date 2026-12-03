@@ -165,7 +165,7 @@ func parseIBANSpec(country string, data map[string]any) (*IBANSpec, error) {
 		IBANSpec:   toString(data["iban_spec"]),
 		IBANLength: toInt(data["iban_length"]),
 		Positions:  map[Component]Range{},
-		Defaults:   map[string]string{},
+		defaults:   map[string]string{},
 	}
 	spec.InSEPAZone, _ = data["in_sepa_zone"].(bool)
 	spec.Aspirational, _ = data["aspirational"].(bool)
@@ -187,7 +187,7 @@ func parseIBANSpec(country string, data map[string]any) (*IBANSpec, error) {
 		name := toString(x)
 		for _, c := range AllComponents {
 			if string(c) == name {
-				spec.BICLookupComponents = append(spec.BICLookupComponents, c)
+				spec.bicLookupComponents = append(spec.bicLookupComponents, c)
 			}
 		}
 	}
@@ -195,7 +195,7 @@ func parseIBANSpec(country string, data map[string]any) (*IBANSpec, error) {
 	defaults, _ := data["defaults"].(map[string]any)
 	for k, v := range defaults {
 		if v != nil {
-			spec.Defaults[k] = toString(v)
+			spec.defaults[k] = toString(v)
 		}
 	}
 
@@ -204,7 +204,7 @@ func parseIBANSpec(country string, data map[string]any) (*IBANSpec, error) {
 		return nil, err
 	}
 	spec.segments = segments
-	spec.Regex = regexp.MustCompile(segmentsRegex(segments))
+	spec.regex = regexp.MustCompile(segmentsRegex(segments))
 	return spec, nil
 }
 
@@ -389,12 +389,12 @@ func IBANCountries() []string {
 
 // BanksByCountry returns all banks of countryCode, including the retired ones.
 func BanksByCountry(countryCode string) []*Bank {
-	return defaultRegistry.countryBanks(Clean(countryCode)).banks
+	return defaultRegistry.countryBanks(clean(countryCode)).banks
 }
 
 // BanksByCode returns the banks of bankCode in countryCode, or nil.
 func BanksByCode(countryCode, bankCode string) []*Bank {
-	return defaultRegistry.countryBanks(Clean(countryCode)).byBankCode[Clean(bankCode)]
+	return defaultRegistry.countryBanks(clean(countryCode)).byBankCode[clean(bankCode)]
 }
 
 // BanksByBIC returns the banks of bic, or nil.
@@ -407,8 +407,8 @@ func BanksByBIC(bic string) []*Bank {
 	return defaultRegistry.countryBanks(slice(bic, 4, 6)).byBIC[canonicalBIC(bic)]
 }
 
-// SEPASchemesOf returns the SEPA schemes of bic and whether the SCL directory lists it.
-func SEPASchemesOf(bic string) ([]SEPAScheme, bool) {
+// sepaSchemesOf returns the SEPA schemes of bic and whether the SCL directory lists it.
+func sepaSchemesOf(bic string) ([]SEPAScheme, bool) {
 	scl, err := defaultRegistry.loadSCL()
 	if err != nil {
 		return nil, false

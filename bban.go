@@ -13,7 +13,7 @@ type BBAN struct {
 
 // NewBBAN returns the BBAN value of the country, normalized but not validated.
 func NewBBAN(countryCode, value string) BBAN {
-	return BBAN{countryCode: countryCode, value: Clean(value)}
+	return BBAN{countryCode: countryCode, value: clean(value)}
 }
 
 // Components are the national components of a BBAN, keyed by Component.
@@ -32,7 +32,7 @@ func BBANFromComponents(countryCode string, values Components) (BBAN, error) {
 	}
 	components := map[Component]string{}
 	for _, c := range AllComponents {
-		components[c] = zfill(Clean(values[c]), spec.Positions[c].Length())
+		components[c] = zfill(clean(values[c]), spec.Positions[c].Length())
 	}
 	splitBranchCode(components, spec.Positions, values)
 
@@ -101,7 +101,7 @@ func zfill(s string, n int) string {
 func splitBranchCode(components map[Component]string, ranges map[Component]Range, values Components) {
 	bankLen, branchLen := ranges[BankCode].Length(), ranges[BranchCode].Length()
 	bank := components[BankCode]
-	if Clean(values[BranchCode]) == "" && len(bank) == bankLen+branchLen {
+	if clean(values[BranchCode]) == "" && len(bank) == bankLen+branchLen {
 		components[BranchCode] = bank[bankLen : bankLen+branchLen]
 		components[BankCode] = bank[:bankLen]
 	}
@@ -177,7 +177,7 @@ func (b BBAN) bankLookupKey() string {
 		return ""
 	}
 	var key strings.Builder
-	for _, c := range spec.BICLookupComponents {
+	for _, c := range spec.bicLookupComponents {
 		key.WriteString(b.Component(c))
 	}
 	return key.String()

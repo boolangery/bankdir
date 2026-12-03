@@ -49,19 +49,19 @@ func (r Range) Cut(s string) string { return slice(s, r.Start, r.End) }
 // exactly eight digits. Positions gives the range of each component within the BBAN.
 // An Aspirational country uses IBANs without being part of the SWIFT IBAN registry.
 type IBANSpec struct {
-	Country             string
-	BBANSpec            string
-	BBANLength          int
-	IBANSpec            string
-	IBANLength          int
-	InSEPAZone          bool
-	Regex               *regexp.Regexp
-	Positions           map[Component]Range
-	BICLookupComponents []Component
-	Defaults            map[string]string // default values of components, by component name
-	Aspirational        bool
+	Country      string
+	BBANSpec     string
+	BBANLength   int
+	IBANSpec     string
+	IBANLength   int
+	InSEPAZone   bool
+	Positions    map[Component]Range
+	Aspirational bool
 
-	segments []specSegment
+	regex               *regexp.Regexp
+	bicLookupComponents []Component
+	defaults            map[string]string // default values of components, by component name
+	segments            []specSegment
 }
 
 // HasPositions reports whether the position of at least one BBAN component is known.
@@ -181,9 +181,9 @@ func b2i(b bool) int {
 	return 0
 }
 
-// Clean removes all whitespace from s and converts it to upper case, the way every
+// clean removes all whitespace from s and converts it to upper case, the way every
 // input of this package is normalized.
-func Clean(s string) string {
+func clean(s string) string {
 	return strings.ToUpper(strings.Map(func(r rune) rune {
 		if unicode.IsSpace(r) {
 			return -1

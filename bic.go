@@ -24,7 +24,7 @@ type BIC string
 
 // ParseBIC normalizes and validates s.
 func ParseBIC(s string) (BIC, error) {
-	b := BIC(Clean(s))
+	b := BIC(clean(s))
 	if err := b.Validate(); err != nil {
 		return b, err
 	}
@@ -41,7 +41,7 @@ func MustParseBIC(s string) BIC {
 }
 
 // NewBICUnchecked normalizes s without validating it.
-func NewBICUnchecked(s string) BIC { return BIC(Clean(s)) }
+func NewBICUnchecked(s string) BIC { return BIC(clean(s)) }
 
 // BICFromBankCode returns the BIC of the bank with the given domestic bank code, the best
 // ranked one if there are several. The error matches ErrInvalidBankCode if the bank code
@@ -60,7 +60,7 @@ func BICFromBankCode(countryCode, bankCode string) (BIC, error) {
 // BICCandidatesFromBankCode returns the BICs of the bank code, the best ranked first. The
 // error matches ErrInvalidBankCode if the bank code is unknown.
 func BICCandidatesFromBankCode(countryCode, bankCode string) ([]BIC, error) {
-	countryCode, bankCode = Clean(countryCode), Clean(bankCode)
+	countryCode, bankCode = clean(countryCode), clean(bankCode)
 	banks := BanksByCode(countryCode, bankCode)
 	if len(banks) == 0 {
 		return nil, newError(ErrInvalidBankCode, "Unknown bank code '%s' for country '%s'", bankCode, countryCode)
@@ -232,9 +232,9 @@ func (b BIC) BankShortNames() []string {
 // to the SCL directory of the Deutsche Bundesbank, sorted. An empty result means that the
 // participation is unknown. SEPA Instant Credit Transfers are not covered.
 func (b BIC) SEPASchemes() []SEPAScheme {
-	schemes, ok := SEPASchemesOf(string(b))
+	schemes, ok := sepaSchemesOf(string(b))
 	if !ok && b.BranchCode() != "" {
-		schemes, _ = SEPASchemesOf(string(b)[:8])
+		schemes, _ = sepaSchemesOf(string(b)[:8])
 	}
 	out := append([]SEPAScheme(nil), schemes...)
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })

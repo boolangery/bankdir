@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	schwifty "github.com/boolangery/bankdir"
+	"github.com/boolangery/bankdir/internal/hooks"
 )
 
 func ExampleParseIBAN() {
@@ -182,7 +183,7 @@ func TestRegistry(t *testing.T) {
 			if b.BankCode == "" && b.BIC == "" {
 				t.Errorf("%s: bank without code and BIC: %+v", country, b)
 			}
-			if b.ChecksumAlgo != "default" && !schwifty.HasNationalChecksum(country, b.ChecksumAlgo) {
+			if b.ChecksumAlgo != "default" && !hooks.HasNationalChecksum(country, b.ChecksumAlgo) {
 				t.Errorf("%s %s: unknown checksum method %s", country, b.BankCode, b.ChecksumAlgo)
 			}
 		}
@@ -190,7 +191,7 @@ func TestRegistry(t *testing.T) {
 	if total < 20000 {
 		t.Errorf("only %d banks", total)
 	}
-	if _, ok := schwifty.SEPASchemesOf("AACSDE33"); !ok {
+	if len(schwifty.BIC("AACSDE33").SEPASchemes()) == 0 {
 		t.Error("SCL directory not loaded")
 	}
 }

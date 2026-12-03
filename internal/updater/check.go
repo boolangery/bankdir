@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	schwifty "github.com/boolangery/bankdir"
+	"github.com/boolangery/bankdir/internal/hooks"
 	"github.com/boolangery/bankdir/internal/regdata"
 )
 
@@ -170,7 +171,7 @@ func checkEntries(r *Report, f *regdata.BankFile) {
 		case b.BIC != "" && schwifty.NewBICUnchecked(b.BIC).Validate() != nil:
 			invalid = append(invalid, fmt.Sprintf("%s has the invalid BIC %q", b.Code, b.BIC))
 		}
-		if m := b.Checksum; m != "" && m != "default" && !schwifty.HasNationalChecksum(f.Country, m) {
+		if m := b.Checksum; m != "" && m != "default" && !hooks.HasNationalChecksum(f.Country, m) {
 			unimplemented[m] = append(unimplemented[m], b.Code)
 		}
 	}

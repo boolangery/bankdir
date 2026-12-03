@@ -56,13 +56,13 @@ func MustParseIBAN(s string, opts ...Option) IBAN {
 
 // NewIBANUnchecked normalizes s without validating it.
 func NewIBANUnchecked(s string) IBAN {
-	value := Clean(s)
+	value := clean(s)
 	return IBAN{value: value, bban: BBAN{countryCode: slice(value, 0, 2), value: slice(value, 4, -1)}}
 }
 
 // IBANFromBBAN creates an IBAN from a BBAN, computing the IBAN check digits.
 func IBANFromBBAN(countryCode, bban string, opts ...Option) (IBAN, error) {
-	countryCode, bban = Clean(countryCode), Clean(bban)
+	countryCode, bban = clean(countryCode), clean(bban)
 	digits, err := safely(func() (string, error) { return iso7064Mod97.compute([]string{bban, countryCode}) })
 	if err != nil {
 		return NewIBANUnchecked(countryCode + "00" + bban), err
@@ -74,7 +74,7 @@ func IBANFromBBAN(countryCode, bban string, opts ...Option) (IBAN, error) {
 // than their national representation are padded with zeros, and the national check
 // digits are computed where possible.
 func GenerateIBAN(countryCode string, components Components) (IBAN, error) {
-	countryCode = Clean(countryCode)
+	countryCode = clean(countryCode)
 	bban, err := BBANFromComponents(countryCode, components)
 	if err != nil {
 		return IBAN{}, err
@@ -99,7 +99,7 @@ func (i IBAN) Validate(opts ...Option) error {
 	if spec.IBANLength != len(i.value) {
 		return newError(ErrInvalidLength, "Invalid IBAN length")
 	}
-	if !spec.Regex.MatchString(i.bban.value) {
+	if !spec.regex.MatchString(i.bban.value) {
 		return newError(ErrInvalidStructure, "Invalid BBAN structure: '%s' doesn't match '%s'", i.bban.value, spec.BBANSpec)
 	}
 	// Comparing with the computed check digits is stricter than "numeric % 97 == 1": ISO
