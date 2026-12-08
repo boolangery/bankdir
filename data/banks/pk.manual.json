@@ -1,0 +1,4 @@
+{"country": "PK", "source": "manual", "banks": [
+{"code":"UNIL","bic":"UNILPKKA","name":"United Bank Limited","short":"UBL","primary":true},
+{"code":"ABPA","bic":"ABPAPKKA","name":"Allied Bank Limited","short":"Allied Bank","primary":true}
+]}

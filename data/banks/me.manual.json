@@ -1,0 +1,14 @@
+{"country": "ME", "source": "manual", "banks": [
+{"code":"907","bic":"CBCGMEPG","name":"Centralna banka Crne Gore","primary":true},
+{"code":"510","bic":"CKBCMEPG","name":"Crnogorska komercijalna banka AD","primary":true},
+{"code":"520","bic":"HBBAMEPG","name":"Hipotekarna banka AD","primary":true},
+{"code":"530","bic":"MNBAMEPG","name":"NLB Banka AD","primary":true},
+{"code":"535","bic":"NIKBMEP2","name":"Prva banka Crne Gore AD - Osnovana 1901. godine","primary":true},
+{"code":"540","bic":"OPPOMEPG","name":"Erste bank AD","primary":true},
+{"code":"555","bic":"HAABMEPG","name":"Addiko Bank AD","primary":true},
+{"code":"560","bic":"UNCBMEPG","name":"Universal Capital Bank AD","primary":true},
+{"code":"565","bic":"LOVBMEPG","name":"Lovćen banka AD","primary":true},
+{"code":"570","bic":"ZBCGMEPG","name":"Zapad banka AD","primary":true},
+{"code":"575","bic":"TCZBMEPG","name":"ZIRAAT Bank Montenegro AD","primary":true},
+{"code":"580","bic":"AZMNMEPG","name":"ADRIATIC BANK AD","primary":true}
+]}

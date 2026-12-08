@@ -1,0 +1,18 @@
+{"country": "IE", "source": "manual", "banks": [
+{"code":"BOFM","bic":"BOFMIE2DXXX","name":"Bank of Montreal","primary":true},
+{"code":"DBIL","bic":"DBILIE2DXXX","name":"Dell Bank International Designated Activity Company","primary":true},
+{"code":"DPFA","bic":"DPFAIE2DXXX","name":"DEPFA Bank plc","primary":true},
+{"code":"EBSI","bic":"EBSIIE2DXXX","name":"EBS d.a.c.","primary":true},
+{"code":"USBK","bic":"USBKIE22XXX","name":"Elavon Financial Services Designated Activity Company","primary":true},
+{"code":"IRCE","bic":"IRCEIE2DXXX","name":"Central Bank of Ireland","primary":true},
+{"code":"HEIN","bic":"HEINIE21XXX","name":"Hewlett-Packard International Bank Designated Activity Company","primary":true},
+{"code":"BCIT","bic":"BCITIE2DXXX","name":"Intesa Sanpaolo Bank Ireland P.L.C.","primary":true},
+{"code":"IVES","bic":"IVESIE2DXXX","name":"Investec Europe Limited","primary":true},
+{"code":"JPMB","bic":"JPMBIE2DXXX","name":"JP Morgan Bank Dublin plc","primary":true},
+{"code":"ICON","bic":"ICONIE2DXXX","name":"KBC Bank Ireland plc","primary":true},
+{"code":"MACQ","bic":"MACQIE2DXXX","name":"Macquarie Bank Europe Designated Activity Company","primary":true},
+{"code":"NOSC","bic":"NOSCIE2XXXX","name":"Scotiabank (Ireland) Designated Activity Company","primary":true},
+{"code":"ULSB","bic":"ULSBIE2DXXX","name":"Ulster Bank Ireland DAC","primary":true},
+{"code":"UNCR","bic":"UNCRIE2DXXX","name":"UniCredit Bank Ireland plc","primary":true},
+{"code":"PNBP","bic":"PNBPIE2DXXX","name":"Wells Fargo Bank International Unlimited Company","primary":true}
+]}

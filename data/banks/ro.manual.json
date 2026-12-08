@@ -1,0 +1,7 @@
+{"country": "RO", "source": "manual", "banks": [
+{"code":"NBOR","bic":"NBORROBU","name":"NATIONAL BANK OF ROMANIA","primary":true},
+{"code":"NBOR","bic":"NBORROBP","name":"NATIONAL BANK OF ROMANIA"},
+{"code":"NBOR","bic":"NBORROBS","name":"NATIONAL BANK OF ROMANIA"},
+{"code":"TREZ","bic":"TREZROBU","name":"MINISTRY OF PUBLIC FINANCE","primary":true},
+{"code":"TRFD","bic":"TRFDROBU","name":"TRANSFOND S.A.","primary":true}
+]}

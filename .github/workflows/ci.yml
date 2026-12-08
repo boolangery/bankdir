@@ -1,0 +1,82 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, so that newly published vulnerabilities are reported without a push.
+    - cron: "41 6 * * 3"
+
+permissions:
+  contents: read
+
+# Third-party actions are pinned to a full commit SHA, so that a moved tag can't change
+# what runs; Dependabot (.github/dependabot.yml) proposes the updates.
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        go: ["1.22", "stable"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: Check go.mod
+        run: go mod tidy -diff
+        if: matrix.go == 'stable'
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -count=1 ./...
+      - name: Coverage
+        if: matrix.go == 'stable'
+        run: |
+          go test -count=1 -coverprofile="${RUNNER_TEMP}/cover.out" ./... > /dev/null
+          go tool cover -func="${RUNNER_TEMP}/cover.out" | tail -1 >> "${GITHUB_STEP_SUMMARY}"
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: Staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - name: Govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      # A short run of each fuzz target on every change; a crasher is saved in
+      # testdata/fuzz and uploaded, so that it can be added to the seed corpus.
+      - name: Fuzz
+        run: |
+          for target in FuzzParseIBAN FuzzIBANCheckDigits FuzzParseBIC FuzzIBANFromComponents FuzzBanksByCode; do
+            go test -run='^$' -fuzz="^${target}\$" -fuzztime=45s .
+          done
+          go test -run='^$' -fuzz='^FuzzReadXLSX$' -fuzztime=45s ./internal/updater
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-crashers
+          path: "**/testdata/fuzz/**"

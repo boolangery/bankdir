@@ -1,0 +1,23 @@
+{"country": "EE", "source": "pangaliit", "banks": [
+{"code":"42","bic":"EKRDEE22","name":"Coop Pank aktsiaselts","primary":true},
+{"code":"16","bic":"EPBEEE2X","name":"Eesti Pank","primary":true},
+{"code":"10","bic":"EEUHEE2X","name":"AS SEB Pank","primary":true},
+{"code":"22","bic":"HABAEE2X","name":"Swedbank AS","primary":true},
+{"code":"96","bic":"RIKOEE22","name":"Luminor Bank AS","primary":true},
+{"code":"17","bic":"RIKOEE22","name":"Luminor Bank AS","primary":true},
+{"code":"12","bic":"PARXEE22","name":"AS Citadele banka Eesti filiaal","primary":true},
+{"code":"83","bic":"HANDEE22","name":"Svenska Handelsbanken AB Eesti filiaal","primary":true},
+{"code":"00","bic":"TABUEE22","name":"AS TBB pank","primary":true},
+{"code":"51","bic":"OKOYEE2X","name":"OP Corporate Bank plc Eesti filiaal","primary":true},
+{"code":"77","bic":"LHVBEE22","name":"AS LHV Pank","primary":true},
+{"code":"75","bic":"BIGKEE2B","name":"Bigbank AS","primary":true},
+{"code":"62","name":"Maaelu Edendamise Hoiu-laenuühistu","primary":true},
+{"code":"88","bic":"WALLEE22","name":"Wallester AS","primary":true},
+{"code":"02","bic":"UHISEE21","name":"Ühisarveldused AS","primary":true},
+{"code":"15","name":"inHouse Pay AS","primary":true},
+{"code":"11","bic":"MOMNEE22","name":"Monemon AS","primary":true},
+{"code":"55","name":"Crowdestate AS","primary":true},
+{"code":"33","bic":"FOREEE2X","name":"Danske Bank A/S Eesti filiaal (Sampo Pank)","primary":true,"status":"delisted"},
+{"code":"45","bic":"GFCBEE22","name":"GFC Good Finance Company AS","primary":true,"status":"delisted"},
+{"code":"99","bic":"AKELEE21","name":"AS Pocopay","primary":true,"status":"delisted"}
+]}

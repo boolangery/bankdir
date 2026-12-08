@@ -1,0 +1,19 @@
+{"country": "MC", "source": "regafi", "banks": [
+{"code":"10160","bic":"CMMDMCM1","name":"Crédit mobilier de Monaco","primary":true},
+{"code":"11668","bic":"BERLMCMC","name":"Edmond de Rothschild (Monaco)","primary":true},
+{"code":"11999","bic":"UBSWMCMX","name":"UBS (Monaco) S.A.","primary":true},
+{"code":"12448","bic":"BARCMCMX","name":"Barclays bank plc Monaco","primary":true},
+{"code":"12739","bic":"CFMOMCMX","name":"CFM Indosuez Wealth","primary":true},
+{"code":"13338","bic":"KBLXMCMC","name":"BANQUE RICHELIEU MONACO","primary":true},
+{"code":"13368","bic":"SGBTMCMC","name":"Société générale private banking (Monaco)","primary":true},
+{"code":"14478","bic":"MMSEMCM1","name":"ROTHSCHILD & CO WEALTH MANAGEMENT MONACO","primary":true},
+{"code":"14508","bic":"BAERMCMC","name":"Bank Julius Baer (Monaco) S.A.M.","primary":true},
+{"code":"14908","bic":"POSOMCM1","name":"Banca popolare di Sondrio (Suisse)","primary":true},
+{"code":"15638","bic":"BACAMCMC","name":"Andbank Monaco S.A.M.","primary":true},
+{"code":"16038","bic":"HAVLMCMX","name":"Moncrief Private Bank (Monaco) S.A.M.","primary":true},
+{"code":"16648","bic":"UBPGMCMX","name":"UNION BANCAIRE PRIVEE, UBP SA","primary":true},
+{"code":"17288","bic":"PICTMCMC","name":"Bank PICTET & CIE (Europe) AG","primary":true},
+{"code":"17569","bic":"CMBMMCMX","name":"CMB MONACO","primary":true},
+{"code":"18759","bic":"EFGBMCMC","name":"EFG Bank (Monaco)","primary":true},
+{"code":"24349","bic":"BJSBMCMX","name":"Banque J. Safra Sarasin (Monaco) SA","primary":true}
+]}

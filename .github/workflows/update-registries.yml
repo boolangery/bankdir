@@ -1,0 +1,130 @@
+name: update-registries
+
+# Every Monday, fetch the registries from their official sources with
+# cmd/bankdir-update and push the changes to the `registry-update` branch. A source that
+# fails, or whose changes fail the sanity checks, is left as it was and reported; the others
+# are updated.
+#
+# The workflow doesn't open the pull request itself: GitHub Actions isn't allowed to create
+# pull requests in this repository. The run summary has a link to open it, and the
+# description to paste in it. The `ci` checks run once the pull request is opened.
+#
+# The SWIFT IBAN registry and the Lithuanian registry block automated downloads; update them
+# locally from a file downloaded in a browser, see README.md.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Sources to update, separated by spaces (default: all automatic ones)"
+        required: false
+        default: ""
+      force:
+        description: "Keep changes that fail the sanity checks"
+        type: boolean
+        default: false
+
+concurrency:
+  group: update-registries
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Check the inputs
+        env:
+          SOURCES: ${{ inputs.sources }}
+        # Only source names, so that the input can't pass flags to the updater.
+        run: |
+          # The newline matters: grep sees no line at all in an empty input.
+          if ! printf '%s\n' "${SOURCES}" | grep -Eq '^[a-z ]*$'; then
+            echo "::error::sources must be source names separated by spaces"
+            exit 1
+          fi
+
+      - name: Update from the official sources
+        id: update
+        continue-on-error: true
+        env:
+          SOURCES: ${{ inputs.sources }}
+          FORCE: ${{ inputs.force && '-force' || '' }}
+        # SOURCES is split into words on purpose.
+        run: go run ./cmd/bankdir-update -markdown "${RUNNER_TEMP}/changes.md" ${FORCE} ${SOURCES}
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        run: go test ./...
+
+      - name: Describe the changes
+        env:
+          UPDATE_OUTCOME: ${{ steps.update.outcome }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Automated update of the registries from their official sources, by ${RUN_URL}."
+            echo
+            if [ "${TEST_OUTCOME}" = "success" ]; then
+              echo "✅ \`go test\` passes with the new data."
+            else
+              echo "❌ \`go test\` fails with the new data, see the run for details."
+            fi
+            if [ "${UPDATE_OUTCOME}" != "success" ]; then
+              echo
+              echo "⚠️ Some sources failed or were reverted and are not updated, see below."
+            fi
+            echo
+            head -c 60000 "${RUNNER_TEMP}/changes.md" 2>/dev/null || echo "No summary was written."
+          } > "${RUNNER_TEMP}/body.md"
+          cat "${RUNNER_TEMP}/body.md" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Push the changes to the registry-update branch
+        env:
+          TOKEN: ${{ github.token }}
+          BASE: ${{ github.ref_name }}
+          COMPARE_URL: ${{ github.server_url }}/${{ github.repository }}/compare/${{ github.ref_name }}...registry-update?expand=1
+        run: |
+          # The checkout doesn't keep the token; pass it to this push only.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
+          echo "::add-mask::${auth#AUTHORIZATION: basic }"
+          push() { git -c "http.extraheader=${auth}" push "$@"; }
+
+          git add -A -- data bicdir/data
+          if git diff --cached --quiet; then
+            echo "No changes: the data is in sync with the official sources." | tee -a "${GITHUB_STEP_SUMMARY}"
+            # Drop a branch left by an earlier run, as there's nothing left to propose.
+            if git ls-remote --exit-code --heads origin registry-update >/dev/null; then
+              push origin --delete registry-update
+            fi
+            exit 0
+          fi
+
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Update the registries from their official sources"
+          # The branch is rebuilt from the base on every run, replacing the previous proposal.
+          push --force origin HEAD:refs/heads/registry-update
+
+          {
+            echo
+            echo "---"
+            echo
+            echo "📬 The changes are on the \`registry-update\` branch. [Open the pull request](${COMPARE_URL}) into \`${BASE}\`, with the title \"Update the registries from their official sources\" and the text above as its description. If a pull request from \`registry-update\` is already open, it now shows these changes."
+          } >> "${GITHUB_STEP_SUMMARY}"
+          echo "::notice title=Open the pull request::${COMPARE_URL}"

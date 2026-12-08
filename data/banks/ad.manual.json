@@ -1,0 +1,8 @@
+{"country": "AD", "source": "manual", "banks": [
+{"code":"0001","bic":"BACAADADXXX","name":"andbanc Grup Agricol Reig","primary":true},
+{"code":"0003","bic":"CRDAADADXXX","name":"Credit Andorra","primary":true},
+{"code":"0004","bic":"BINAADADXXX","name":"MORA BANC SAU","primary":true},
+{"code":"0006","bic":"CASBADADXXX","name":"Banca Privada d'Andorra","primary":true},
+{"code":"0007","bic":"BINAADADXXX","name":"MoraBanc","primary":true},
+{"code":"0008","bic":"BSANADADXXX","name":"BancSabadell d'Andorra","primary":true}
+]}

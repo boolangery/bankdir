@@ -1,0 +1,63 @@
+name: check-registries
+
+# Every Thursday, check whether the registries in data/ and bicdir/data/ are in sync with their
+# official sources, with `cmd/bankdir-update -check`. Nothing is changed or pushed: the
+# sources run on a temporary copy of the data. The run fails if a source has changes that
+# aren't on main yet (merge the `update-registries` pull request, or run that workflow), or
+# if a source can't be fetched or parsed. The run summary lists the differences.
+#
+# The manual sources (the SWIFT IBAN registry and the Lithuanian registry) block automated
+# downloads and aren't checked.
+
+on:
+  schedule:
+    - cron: "41 6 * * 4"
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Sources to check, separated by spaces (default: all automatic ones)"
+        required: false
+        default: ""
+
+concurrency:
+  group: check-registries
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Check the data against the official sources
+        env:
+          SOURCES: ${{ inputs.sources }}
+        # SOURCES is split into words on purpose.
+        run: |
+          status=0
+          go run ./cmd/bankdir-update -check -markdown "${RUNNER_TEMP}/check.md" ${SOURCES} || status=$?
+          {
+            case "${status}" in
+              0) echo "✅ The data is in sync with the official sources." ;;
+              3) echo "⚠️ The data is out of sync with the official sources: merge the \`update-registries\` pull request or run that workflow." ;;
+              1) echo "❌ Some sources could not be checked, see below." ;;
+              *) echo "❌ The check failed with status ${status}, see the log." ;;
+            esac
+            echo
+            head -c 900000 "${RUNNER_TEMP}/check.md" 2>/dev/null || true
+          } >> "${GITHUB_STEP_SUMMARY}"
+          case "${status}" in
+            0) ;;
+            3) echo "::error title=Registries out of sync::Some registries differ from their official sources, see the run summary."; exit 1 ;;
+            1) echo "::error title=Sources failed::Some sources could not be fetched or parsed, see the run summary."; exit 1 ;;
+            *) exit "${status}" ;;
+          esac

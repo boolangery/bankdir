@@ -1,0 +1,23 @@
+{"country": "MD", "source": "manual", "banks": [
+{"code":"AG","bic":"AGRNMD2X","name":"Banca Comercială 'Moldova Agroindbank' S.A.","short":"MAIB","primary":true},
+{"code":"ML","bic":"MOLDMD2X","name":"Banca Comercială 'Moldindconbank' S.A.","short":"Moldindconbank (MICB)","primary":true},
+{"code":"VI","bic":"VICBMD2X","name":"Banca Comercială 'Victoriabank' S.A.","short":"Victoriabank","primary":true},
+{"code":"MO","bic":"MOBBMD22","name":"Banca Comercială 'OTP Bank' S.A.","short":"OTP Bank","primary":true},
+{"code":"EN","bic":"ENEGMD22","name":"Banca Comercială 'Energbank' S.A.","short":"Energbank","primary":true},
+{"code":"FT","bic":"FTMDMD2X","name":"Banca de Finanţe şi Comerţ S.A.","short":"FinComBank","primary":true},
+{"code":"EX","bic":"EXMMMD22","name":"Banca Comercială 'EXIMBANK' S.A.","short":"EXIMBANK","primary":true},
+{"code":"EC","bic":"ECBMMD2X","name":"Banca Comercială 'EuroCreditBank' S.A.","short":"EuroCreditBank","primary":true},
+{"code":"CM","bic":"CMTBMD2X","name":"Banca Comercială 'Comerţbank' S.A.","short":"Comerţbank","primary":true},
+{"code":"PR","bic":"PRCBMD22","name":"Banca Comercială 'ProCredit Bank' S.A.","short":"ProCredit Bank","primary":true},
+{"code":"NB","bic":"NBMDMD2X","name":"Banca Naţională a Moldovei","primary":true},
+{"code":"TR","bic":"TREZMD2X","name":"Trezoreria de Stat din cadrul Ministerului Finanţelor","short":"Trezoreria de Stat","primary":true},
+{"code":"TI","bic":"TIRCMD2X","name":"Centrul de casă şi decontări din or. Tiraspol","primary":true},
+{"code":"DC","bic":"DCUMMD2X","name":"Depozitarul central unic al valorilor mobiliare","primary":true},
+{"code":"FG","bic":"FGDBMD2X","name":"Fondul de garantare a depozitelor în sistemul bancar","primary":true},
+{"code":"PN","bic":"PNETMD2X","name":"'Paynet Services' SRL","short":"Paynet Services","primary":true},
+{"code":"AR","bic":"ARLCMD2X","name":"'BPAY' SRL","short":"BPAY","primary":true},
+{"code":"QW","bic":"QIWIMD2X","name":"'QIWI-M' SRL","short":"QIWI-M","primary":true},
+{"code":"PM","bic":"PMASMD2X","name":"'Paymaster' SRL","short":"Paymaster","primary":true},
+{"code":"MC","bic":"MCLLMD2X","name":"'Moldcell' SA","short":"Moldcell","primary":true},
+{"code":"DN","bic":"DCUMMD2X","name":"Depozitarul central unic al valorilor mobiliare","primary":true,"status":"merged","successor":"DC","legacy_name":"Depozitarul Naţional de Valori Mobiliare al Moldovei"}
+]}
