@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -136,6 +137,48 @@ func TestNationalChecksum(t *testing.T) {
 	}
 	if err := al.Validate(bankdir.WithStrictNationalChecksum()); !errors.Is(err, bankdir.ErrNationalChecksumNotVerified) {
 		t.Errorf("want ErrNationalChecksumNotVerified, got %v", err)
+	}
+}
+
+func TestRegistryMismatch(t *testing.T) {
+	// Correct check digits over BBANs that don't match the registry.
+	for _, tc := range []struct {
+		country, bban string
+		kind          error
+	}{
+		{"FR", "2004101005050001302606", bankdir.ErrInvalidLength},     // one character short
+		{"FR", "200410100505000130260X6", bankdir.ErrInvalidStructure}, // letter in the national check digits
+		{"ZZ", "20041010050500013M026", bankdir.ErrInvalidCountryCode}, // no IBAN format
+	} {
+		iban, err := bankdir.IBANFromBBAN(tc.country, tc.bban)
+		if !errors.Is(err, tc.kind) || !errors.Is(err, bankdir.ErrRegistryMismatch) || !errors.Is(err, bankdir.ErrInvalid) {
+			t.Errorf("%s %s: want %v and ErrRegistryMismatch, got %v", tc.country, tc.bban, tc.kind, err)
+		}
+		if _, err := bankdir.ParseIBAN(iban.String(), bankdir.WithBBANValidation()); !errors.Is(err, bankdir.ErrRegistryMismatch) {
+			t.Errorf("ParseIBAN(%q) with BBAN validation: want ErrRegistryMismatch, got %v", iban, err)
+		}
+	}
+
+	// Errors that a stale registry can't explain are not marked.
+	for _, s := range []string{
+		"FR1520041010050500013M02606",              // wrong check digits
+		"ZZ0020041010050500013M026",                // wrong check digits, unknown country
+		"FR14-2004101005050001",                    // invalid characters
+		"FR14" + strings.Repeat("0", 31),           // longer than 34 characters
+		"DE89370400440532013000" + "0000000000000", // too long for ISO 13616
+	} {
+		if _, err := bankdir.ParseIBAN(s); err == nil || errors.Is(err, bankdir.ErrRegistryMismatch) {
+			t.Errorf("ParseIBAN(%q): want an error not matching ErrRegistryMismatch, got %v", s, err)
+		}
+	}
+
+	// A wrong national checksum depends on data too, but is not marked.
+	de, err := bankdir.IBANFromBBAN("DE", "200700001234567890")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := de.Validate(bankdir.WithBBANValidation()); !errors.Is(err, bankdir.ErrInvalidBBANChecksum) || errors.Is(err, bankdir.ErrRegistryMismatch) {
+		t.Errorf("want ErrInvalidBBANChecksum without ErrRegistryMismatch, got %v", err)
 	}
 }
 

@@ -71,6 +71,12 @@ func FuzzParseIBAN(f *testing.F) {
 				if !errors.Is(err, ErrInvalid) {
 					t.Fatalf("ParseIBAN(%q): error %v doesn't match ErrInvalid", s, err)
 				}
+				// Only an IBAN that passes every check independent of the registry is marked.
+				if v := iban.String(); errors.Is(err, ErrRegistryMismatch) {
+					if len(v) > 34 || !isUpperAlnum(v) || !mod97Oracle(v) || v[2:4] < "02" || v[2:4] > "98" {
+						t.Fatalf("ParseIBAN(%q) = %v on %q", s, err, v)
+					}
+				}
 				continue
 			}
 			v := iban.String()

@@ -42,18 +42,37 @@ var (
 	ErrUnsupported = errors.New("unsupported")
 )
 
+// ErrRegistryMismatch is matched, in addition to the kind of the error, when an IBAN fails
+// only the checks that depend on the embedded registry: its country has no IBAN format, or
+// its length or BBAN structure doesn't match that format. Its characters are valid, it has
+// at most 34 characters and its check digits are correct, so it is unlikely to be a typo:
+// the registry of this version of the module may miss a change to the country's format.
+//
+// A caller that lets the bank have the final say can accept such an IBAN, and should
+// monitor it, e.g. with a metric per country. The components of the IBAN, such as its bank
+// code, are unreliable then, and its national check digits are not validated.
+var ErrRegistryMismatch = errors.New("registry mismatch")
+
 // Error is the error type returned by this package. It matches both its Kind and
 // ErrInvalid with errors.Is.
 type Error struct {
 	Kind error
 	Msg  string
+
+	registryMismatch bool
 }
 
 // Error returns the message of the error.
 func (e *Error) Error() string { return e.Msg }
 
-// Unwrap returns the kind of the error and ErrInvalid.
-func (e *Error) Unwrap() []error { return []error{e.Kind, ErrInvalid} }
+// Unwrap returns the kind of the error and ErrInvalid, and ErrRegistryMismatch when the
+// error is only about the registry.
+func (e *Error) Unwrap() []error {
+	if e.registryMismatch {
+		return []error{e.Kind, ErrRegistryMismatch, ErrInvalid}
+	}
+	return []error{e.Kind, ErrInvalid}
+}
 
 func newError(kind error, format string, args ...any) error {
 	return &Error{Kind: kind, Msg: fmt.Sprintf(format, args...)}

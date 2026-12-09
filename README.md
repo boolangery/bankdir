@@ -270,6 +270,19 @@ What the package guarantees, and what it doesn't, for use in payment systems:
   letters only. Characters that Unicode would map to ASCII letters, such as the dotless `ı`
   or the long `ſ`, are rejected rather than folded, so that the stored value is what was
   displayed.
+- **A stale registry can be told apart.** An error that only the registry explains (unknown
+  country, length or BBAN structure that don't match its format) on an IBAN with valid
+  characters, at most 34 characters and correct check digits also matches
+  `bankdir.ErrRegistryMismatch`. A caller that lets the bank have the final say can accept
+  such an IBAN and monitor it, rather than block a customer until the module is upgraded:
+
+  ```go
+  iban, err := bankdir.ParseIBAN(input)
+  if errors.Is(err, bankdir.ErrRegistryMismatch) {
+  	// Count it per iban.CountryCode() and accept iban.String(); its components are unreliable.
+  	err = nil
+  }
+  ```
 - **National check digits are optional.** `WithBBANValidation` also checks the national check
   digits where an algorithm is known; `WithStrictNationalChecksum` fails where the country has
   check digits that no algorithm verifies. Without them, a structurally valid IBAN of a
