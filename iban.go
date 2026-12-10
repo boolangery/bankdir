@@ -1,6 +1,7 @@
 package bankdir
 
 import (
+	"errors"
 	"fmt"
 	"math/big"
 	"regexp"
@@ -8,6 +9,9 @@ import (
 )
 
 var ibanStructureRe = regexp.MustCompile(`^[A-Z]{2}[0-9]{2}[A-Z0-9]+$`)
+
+// ibanMaxLength is the maximum length of an IBAN in any country, set by ISO 13616.
+const ibanMaxLength = 34
 
 // IBAN is an International Bank Account Number, stored in its normalized form (whitespace
 // removed, upper case). Create one with ParseIBAN.
@@ -41,7 +45,8 @@ func WithStrictNationalChecksum() Option {
 // The error matches ErrInvalidStructure, ErrInvalidCountryCode, ErrInvalidLength or
 // ErrInvalidChecksumDigits. With WithBBANValidation it can also match
 // ErrInvalidBBANChecksum or ErrInvalidAccountCode, and with WithStrictNationalChecksum
-// ErrNationalChecksumNotVerified.
+// ErrNationalChecksumNotVerified. An error that is only about the registry also matches
+// ErrRegistryMismatch.
 func ParseIBAN(s string, opts ...Option) (IBAN, error) {
 	iban := NewIBANUnchecked(s)
 	return iban, iban.Validate(opts...)
@@ -95,15 +100,39 @@ func (i IBAN) Validate(opts ...Option) error {
 		return newError(ErrInvalidStructure, "invalid characters in IBAN")
 	}
 	spec, err := defaultRegistry.ibanSpec(i.CountryCode())
+	if errors.Is(err, ErrInvalidCountryCode) {
+		return i.registryMismatch(err)
+	}
 	if err != nil {
 		return err
 	}
 	if spec.IBANLength != len(i.value) {
-		return newError(ErrInvalidLength, "invalid IBAN length")
+		return i.registryMismatch(newError(ErrInvalidLength, "invalid IBAN length"))
 	}
 	if !matchSegments(i.bban.value, spec.segments) {
-		return newError(ErrInvalidStructure, "invalid BBAN structure: doesn't match %q", spec.BBANFormat)
+		return i.registryMismatch(newError(ErrInvalidStructure, "invalid BBAN structure: doesn't match %q", spec.BBANFormat))
 	}
+	if err := i.validateChecksumDigits(); err != nil {
+		return err
+	}
+	if o.validateBBAN {
+		return i.bban.ValidateNationalChecksum(o.strict)
+	}
+	return nil
+}
+
+// registryMismatch returns err, an error of a check that depends on the registry, marked to
+// match ErrRegistryMismatch if the IBAN passes every check that doesn't.
+func (i IBAN) registryMismatch(err error) error {
+	var e *Error
+	if len(i.value) <= ibanMaxLength && i.validateChecksumDigits() == nil && errors.As(err, &e) {
+		e.registryMismatch = true
+	}
+	return err
+}
+
+// validateChecksumDigits validates the ISO 7064 MOD 97-10 check digits of the IBAN.
+func (i IBAN) validateChecksumDigits() error {
 	// Comparing with the computed check digits is stricter than "numeric % 97 == 1": ISO
 	// 7064 MOD 97-10 only yields 02 to 98, so the aliases 00, 01 and 99 are rejected.
 	expected, err := safely(func() (string, error) {
@@ -111,9 +140,6 @@ func (i IBAN) Validate(opts ...Option) error {
 	})
 	if err != nil || expected != i.ChecksumDigits() {
 		return newError(ErrInvalidChecksumDigits, "invalid checksum digits")
-	}
-	if o.validateBBAN {
-		return i.bban.ValidateNationalChecksum(o.strict)
 	}
 	return nil
 }
