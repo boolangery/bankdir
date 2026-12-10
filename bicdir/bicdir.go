@@ -59,16 +59,29 @@ type record struct {
 }
 
 var (
-	once sync.Once
-	dir  *directory
+	once    sync.Once
+	dir     *directory
+	loadErr error
 )
 
 func load() *directory {
 	once.Do(func() {
-		// The embedded data is checked by the tests (TestEmbeddedData), so it parses.
-		dir, _ = loadDirectory(raw)
+		// The embedded data is checked by the tests (TestEmbeddedData), so it parses. If it
+		// didn't, the directory would hold the records read before the error.
+		dir, loadErr = loadDirectory(raw)
 	})
 	return dir
+}
+
+// Preload loads the directory and returns the error met parsing it, which is not expected
+// with the embedded data.
+//
+// The directory is otherwise loaded by the first lookup, which then takes tens of
+// milliseconds. A service that cares about the latency of its first requests can call
+// Preload when it starts.
+func Preload() error {
+	load()
+	return loadErr
 }
 
 // loadDirectory builds the directory of data, the JSON array of the embedded file.

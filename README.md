@@ -129,6 +129,11 @@ registries one country at a time. Once loaded, the data is kept in pointer-free 
 string table per registry, records of integer ids, BICs packed into integers and sorted for
 binary search), so the garbage collector doesn't scan it.
 
+The first lookup in a registry pays for loading it: up to a few milliseconds for the banks of a
+country, tens of milliseconds for `bicdir`. A country that is loading doesn't delay the lookups
+of the others. To load everything when the program starts instead, call `bankdir.Preload()`
+and, if you use it, `bicdir.Preload()`.
+
 | Registry | Loaded by | Embedded | Heap once loaded |
 |---|---|---|---|
 | IBAN formats | the first IBAN parsed | 30 KB | 94 KB |

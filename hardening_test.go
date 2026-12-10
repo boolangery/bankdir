@@ -166,22 +166,17 @@ func TestRegistryIsolation(t *testing.T) {
 }
 
 // TestUnknownCountriesNotCached: lookups with arbitrary country codes must not grow the
-// cache, or untrusted input could exhaust the memory.
+// registry, or untrusted input could exhaust the memory.
 func TestUnknownCountriesNotCached(t *testing.T) {
-	before := func() int {
-		defaultRegistry.mu.RLock()
-		defer defaultRegistry.mu.RUnlock()
-		return len(defaultRegistry.banks)
-	}()
+	entries, _ := defaultRegistry.bankEntries()
+	before := len(entries)
 	for i := 0; i < 1000; i++ {
 		BanksByCode("Z"+strings.Repeat("Q", i%50)+string(rune('A'+i%26)), "1")
 		BanksByBIC("ABCD" + string(rune('0'+i%10)) + "QFF")
 	}
-	defaultRegistry.mu.RLock()
-	after := len(defaultRegistry.banks)
-	defaultRegistry.mu.RUnlock()
-	if after != before {
-		t.Fatalf("the cache grew from %d to %d countries", before, after)
+	entries, _ = defaultRegistry.bankEntries()
+	if after := len(entries); after != before {
+		t.Fatalf("the registry grew from %d to %d countries", before, after)
 	}
 }
 

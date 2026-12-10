@@ -37,6 +37,9 @@ type countryBanks struct {
 	byCode  []uint32        // indexes of recs, sorted by bank code, in file order within a code
 	bicKeys []packed.BICKey // canonical BICs, sorted, in file order within a BIC
 	bicRecs []uint32        // the indexes of recs of bicKeys
+	// bicRanked holds the same indexes as bicRecs, but the records of a BIC are in the
+	// order of BIC.Banks, the best ranked first, so that lookups by BIC never sort.
+	bicRanked []uint32
 }
 
 // bankRec is a bank record; the strings are ids in the table of the country. The fields
@@ -45,6 +48,7 @@ type countryBanks struct {
 type bankRec struct {
 	code, bic, name, short, checksum, status, extra uint32
 	primary                                         bool
+	rank                                            uint8 // see rankOf
 }
 
 type bankExtra struct {
@@ -66,17 +70,26 @@ type registry struct {
 	epc     *epcTable
 	epcErr  error
 
+	// entries is not modified once filesOnce is done, so lookups read it without a lock,
+	// and each country is loaded once, on its own: loading one never delays the lookups
+	// of the others.
 	filesOnce sync.Once
-	files     map[string][]string
+	entries   map[string]*countryEntry
 	countries []string
 
-	mu      sync.RWMutex
-	banks   map[string]*countryBanks
+	errMu   sync.Mutex
 	loadErr error // the first error met loading a bank file
 }
 
-// noBanks is returned for countries without a bank registry. It is not cached per country,
-// so that lookups with arbitrary country codes don't grow the cache.
+// countryEntry is the bank registry of a country, loaded on first use.
+type countryEntry struct {
+	files []string
+	once  sync.Once
+	banks *countryBanks
+}
+
+// noBanks is returned for countries without a bank registry. Nothing is kept per country
+// code looked up, so that lookups with arbitrary country codes don't use memory.
 var noBanks = &countryBanks{}
 
 var defaultRegistry = newRegistry(mustSub(dataFS, "data"))
@@ -90,7 +103,7 @@ func mustSub(fsys fs.FS, dir string) fs.FS {
 }
 
 func newRegistry(fsys fs.FS) *registry {
-	return &registry{fsys: fsys, banks: map[string]*countryBanks{}}
+	return &registry{fsys: fsys}
 }
 
 // listFiles returns the sorted JSON files of dir that match pattern.
@@ -334,20 +347,25 @@ func (r *registry) ibanSpec(countryCode string) (*IBANSpec, error) {
 	return spec, nil
 }
 
-func (r *registry) bankFiles() (map[string][]string, []string) {
+// bankEntries returns the bank registries by country, loaded or not, and the sorted
+// codes of their countries. The caller must not modify them.
+func (r *registry) bankEntries() (map[string]*countryEntry, []string) {
 	r.filesOnce.Do(func() {
 		files, _ := r.listFiles("banks/*.json")
-		r.files = map[string][]string{}
+		r.entries = map[string]*countryEntry{}
 		for _, file := range files {
 			// File names follow the pattern <country>[.manual].json
 			country := strings.ToUpper(strings.SplitN(path.Base(file), ".", 2)[0])
-			if _, ok := r.files[country]; !ok {
+			entry, ok := r.entries[country]
+			if !ok {
+				entry = &countryEntry{}
+				r.entries[country] = entry
 				r.countries = append(r.countries, country)
 			}
-			r.files[country] = append(r.files[country], file)
+			entry.files = append(entry.files, file)
 		}
 	})
-	return r.files, r.countries
+	return r.entries, r.countries
 }
 
 // bankBuilder collects the bank records of a country.
@@ -373,7 +391,9 @@ func (b *bankBuilder) add(banks []regdata.Bank) {
 		}
 		// Registries store the BIC of a primary office with or without the branch code
 		// "XXX", which ISO 9362 treats as identical. Banks carry the canonical form.
-		rec.bic = b.strs.Add(canonicalBIC(raw.BIC))
+		bic := canonicalBIC(raw.BIC)
+		rec.bic = b.strs.Add(bic)
+		rec.rank = rankOf(BankStatus(raw.BankStatus()), bic, raw.Primary)
 		extra := bankExtra{
 			successor:  b.strs.Add(raw.Successor),
 			legacyName: b.strs.Add(raw.LegacyName),
@@ -434,7 +454,50 @@ func (b *bankBuilder) build(country string) *countryBanks {
 	for i, e := range byBIC {
 		cb.bicKeys[i], cb.bicRecs[i] = e.key, e.rec
 	}
+	// Few BICs have several records, so only their records are sorted. The sort is stable:
+	// records that compare equal stay in file order.
+	cb.bicRanked = slices.Clone(cb.bicRecs)
+	for lo := 0; lo < len(cb.bicKeys); {
+		hi := lo + 1
+		for hi < len(cb.bicKeys) && cb.bicKeys[hi] == cb.bicKeys[lo] {
+			hi++
+		}
+		if hi-lo > 1 {
+			slices.SortStableFunc(cb.bicRanked[lo:hi], cb.compareForBIC)
+		}
+		lo = hi
+	}
 	return cb
+}
+
+// rankLess reports whether record a ranks lower than record b for lookups: by rank (see
+// rankOf), then by canonical BIC as a stable tie-break. Equal strings have equal ids in
+// the table.
+func (cb *countryBanks) rankLess(a, b uint32) bool {
+	ra, rb := &cb.recs[a], &cb.recs[b]
+	if ra.rank != rb.rank {
+		return ra.rank < rb.rank
+	}
+	return ra.bic != rb.bic && cb.strs.Get(ra.bic) < cb.strs.Get(rb.bic)
+}
+
+// compareForBIC orders the records of a BIC the way BIC.Banks returns them: the best
+// ranked first, then by name and bank code.
+func (cb *countryBanks) compareForBIC(a, b uint32) int {
+	if cb.rankLess(b, a) {
+		return -1
+	}
+	if cb.rankLess(a, b) {
+		return 1
+	}
+	ra, rb := &cb.recs[a], &cb.recs[b]
+	if ra.name != rb.name {
+		return strings.Compare(cb.strs.Get(ra.name), cb.strs.Get(rb.name))
+	}
+	if ra.code != rb.code {
+		return strings.Compare(cb.strs.Get(ra.code), cb.strs.Get(rb.code))
+	}
+	return 0
 }
 
 // extra returns the rare fields of rec.
@@ -501,54 +564,170 @@ func (cb *countryBanks) withCode(code string) []*Bank {
 }
 
 // bestWithCode returns the best ranked bank of a bank code, the first of them in file
-// order if several rank the same, as sortByRank orders them.
+// order if several rank the same. Only that record is built.
 func (cb *countryBanks) bestWithCode(code string) (Bank, bool) {
 	lo, hi := cb.codeRange(code)
 	if lo == hi {
 		return Bank{}, false
 	}
-	best := cb.bank(cb.byCode[lo])
+	best := cb.byCode[lo]
 	for _, i := range cb.byCode[lo+1 : hi] {
-		if b := cb.bank(i); rankLess(&best, &b) {
-			best = b
+		if cb.rankLess(best, i) {
+			best = i
 		}
 	}
-	return best, true
+	return cb.bank(best), true
 }
 
-// withBIC returns new records of the banks of a canonical BIC.
-func (cb *countryBanks) withBIC(bic string) []*Bank {
+// bestBICWithCode returns the BIC of the best ranked record of a bank code that has one,
+// or "" if none has, and whether the bank code is known. It doesn't allocate.
+func (cb *countryBanks) bestBICWithCode(code string) (bic string, known bool) {
+	lo, hi := cb.codeRange(code)
+	best, found := uint32(0), false
+	for _, i := range cb.byCode[lo:hi] {
+		if cb.recs[i].bic != 0 && (!found || cb.rankLess(best, i)) {
+			best, found = i, true
+		}
+	}
+	if !found {
+		return "", lo != hi
+	}
+	return cb.strs.Get(cb.recs[best].bic), true
+}
+
+// bicsWithCode returns the distinct BICs of the records of a bank code, the best ranked
+// first, and whether the bank code is known.
+func (cb *countryBanks) bicsWithCode(code string) (bics []string, known bool) {
+	lo, hi := cb.codeRange(code)
+	// A BIC ranks as its best record does. Distinct BICs never rank the same, as the BIC
+	// is the last criterion, so the order doesn't depend on the order of the records.
+	type ranked struct {
+		bic  uint32
+		rank uint8
+	}
+	var found []ranked
+	var index map[uint32]int // the index in found of each BIC, once there are many
+	for _, i := range cb.byCode[lo:hi] {
+		rec := &cb.recs[i]
+		if rec.bic == 0 {
+			continue
+		}
+		at := -1
+		if index != nil {
+			if j, ok := index[rec.bic]; ok {
+				at = j
+			}
+		} else {
+			at = slices.IndexFunc(found, func(f ranked) bool { return f.bic == rec.bic })
+		}
+		if at >= 0 {
+			found[at].rank = max(found[at].rank, rec.rank)
+			continue
+		}
+		found = append(found, ranked{rec.bic, rec.rank})
+		if index != nil {
+			index[rec.bic] = len(found) - 1
+		} else if len(found) > 16 {
+			index = make(map[uint32]int, len(found))
+			for j, f := range found {
+				index[f.bic] = j
+			}
+		}
+	}
+	if len(found) == 0 {
+		return nil, lo != hi
+	}
+	slices.SortFunc(found, func(a, b ranked) int {
+		if a.rank != b.rank {
+			return cmp.Compare(b.rank, a.rank)
+		}
+		return strings.Compare(cb.strs.Get(b.bic), cb.strs.Get(a.bic))
+	})
+	bics = make([]string, len(found))
+	for i, f := range found {
+		bics[i] = cb.strs.Get(f.bic)
+	}
+	return bics, true
+}
+
+// bicRange returns the range of bicKeys, bicRecs and bicRanked that holds the records of a
+// canonical BIC.
+func (cb *countryBanks) bicRange(bic string) (lo, hi int) {
 	key, ok := packed.MakeBICKey(bic)
 	if !ok {
-		return nil
+		return 0, 0
 	}
-	lo, _ := slices.BinarySearch(cb.bicKeys, key)
-	hi := lo
-	for hi < len(cb.bicKeys) && cb.bicKeys[hi] == key {
-		hi++
-	}
+	lo, _ = slices.BinarySearch(cb.bicKeys, key)
+	// The end is searched too, as a BIC can have thousands of records.
+	n, _ := slices.BinarySearch(cb.bicKeys[lo:], key+1)
+	return lo, lo + n
+}
+
+// withBIC returns new records of the banks of a canonical BIC, in file order.
+func (cb *countryBanks) withBIC(bic string) []*Bank {
+	lo, hi := cb.bicRange(bic)
 	return cb.banks(hi-lo, func(i int) uint32 { return cb.bicRecs[lo+i] })
 }
 
-func (r *registry) countryBanks(countryCode string) *countryBanks {
-	r.mu.RLock()
-	banks, ok := r.banks[countryCode]
-	r.mu.RUnlock()
-	if ok {
-		return banks
+// rankedWithBIC returns the indexes of the records of a canonical BIC, in the order of
+// BIC.Banks. The caller must not modify them.
+func (cb *countryBanks) rankedWithBIC(bic string) []uint32 {
+	lo, hi := cb.bicRange(bic)
+	return cb.bicRanked[lo:hi]
+}
+
+// distinct returns the distinct non-empty values of a field of the records, in their
+// order. Equal strings have equal ids in the table.
+func (cb *countryBanks) distinct(records []uint32, field func(*bankRec) uint32) []string {
+	var ids []uint32
+	var seen map[uint32]struct{} // the ids, once there are many
+	for _, i := range records {
+		id := field(&cb.recs[i])
+		if id == 0 {
+			continue
+		}
+		if seen != nil {
+			if _, ok := seen[id]; ok {
+				continue
+			}
+			seen[id] = struct{}{}
+		} else if slices.Contains(ids, id) {
+			continue
+		} else if len(ids) == 16 {
+			seen = make(map[uint32]struct{}, len(records))
+			for _, known := range ids {
+				seen[known] = struct{}{}
+			}
+			seen[id] = struct{}{}
+		}
+		ids = append(ids, id)
 	}
-	files, _ := r.bankFiles()
-	if len(files[countryCode]) == 0 {
+	if len(ids) == 0 {
+		return nil
+	}
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = cb.strs.Get(id)
+	}
+	return out
+}
+
+// countryBanks returns the bank registry of a country, loading it on first use. Lookups
+// of a loaded country take no lock, and a country that is loading only makes the lookups
+// of that country wait.
+func (r *registry) countryBanks(countryCode string) *countryBanks {
+	entries, _ := r.bankEntries()
+	entry := entries[countryCode]
+	if entry == nil {
 		return noBanks
 	}
+	entry.once.Do(func() { entry.banks = r.loadBanks(countryCode, entry.files) })
+	return entry.banks
+}
 
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if banks, ok := r.banks[countryCode]; ok {
-		return banks
-	}
+func (r *registry) loadBanks(countryCode string, files []string) *countryBanks {
 	var b bankBuilder
-	for _, file := range files[countryCode] {
+	for _, file := range files {
 		raw, err := fs.ReadFile(r.fsys, file)
 		if err == nil {
 			var f regdata.BankFile
@@ -559,13 +738,13 @@ func (r *registry) countryBanks(countryCode string) *countryBanks {
 		}
 		// The embedded files are checked by the tests, so this is not expected to happen.
 		// The country is then served with the banks that could be read.
+		r.errMu.Lock()
 		if r.loadErr == nil {
 			r.loadErr = fmt.Errorf("%s: %w", file, err)
 		}
+		r.errMu.Unlock()
 	}
-	cb := b.build(countryCode)
-	r.banks[countryCode] = cb
-	return cb
+	return b.build(countryCode)
 }
 
 // verify loads every registry file and returns the first error.
@@ -579,13 +758,26 @@ func (r *registry) verify() error {
 	if _, err := r.loadEPC(); err != nil {
 		return err
 	}
-	_, countries := r.bankFiles()
+	_, countries := r.bankEntries()
 	for _, c := range countries {
 		r.countryBanks(c)
 	}
-	r.mu.RLock()
-	defer r.mu.RUnlock()
+	r.errMu.Lock()
+	defer r.errMu.Unlock()
 	return r.loadErr
+}
+
+// Preload loads every embedded registry of this package: the IBAN formats, the country
+// names, the SEPA directories and the banks of every country. It returns the first error
+// met, which is not expected with the embedded data.
+//
+// The registries are otherwise loaded on first use, which makes the first lookup of each
+// of them take up to a few milliseconds. A service that cares about the latency of its
+// first requests can call Preload when it starts, at the cost of the memory of the
+// registries it would not have used. Package bicdir has its own Preload.
+func Preload() error {
+	countryName("")
+	return defaultRegistry.verify()
 }
 
 // sclDirectory is the SCL directory: the SEPA schemes of each BIC, as an index into the
@@ -739,7 +931,7 @@ func sepaSchemesOf(bic string) ([]SEPAScheme, bool) {
 
 // BankCountries returns the codes of the countries that have a bank registry.
 func BankCountries() []string {
-	_, countries := defaultRegistry.bankFiles()
+	_, countries := defaultRegistry.bankEntries()
 	return append([]string(nil), countries...)
 }
 
