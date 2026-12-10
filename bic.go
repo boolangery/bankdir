@@ -2,7 +2,7 @@ package bankdir
 
 import (
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -48,14 +48,19 @@ func NewBICUnchecked(s string) BIC { return BIC(clean(s)) }
 // ranked one if there are several. The error matches ErrInvalidBankCode if the bank code
 // is unknown or none of its records has a BIC.
 func BICFromBankCode(countryCode, bankCode string) (BIC, error) {
-	candidates, err := BICCandidatesFromBankCode(countryCode, bankCode)
+	countryCode, bankCode = clean(countryCode), clean(bankCode)
+	best, known := defaultRegistry.countryBanks(countryCode).bestBICWithCode(bankCode)
+	if !known {
+		return "", newError(ErrInvalidBankCode, "unknown bank code for country %s", quoteInput(countryCode))
+	}
+	if best == "" {
+		return "", newError(ErrInvalidBankCode, "no BIC for this bank code in %s", quoteInput(countryCode))
+	}
+	bic, err := ParseBIC(best)
 	if err != nil {
 		return "", err
 	}
-	if len(candidates) == 0 {
-		return "", newError(ErrInvalidBankCode, "no BIC for this bank code in %s", quoteInput(clean(countryCode)))
-	}
-	return candidates[0], nil
+	return bic, nil
 }
 
 // BICCandidatesFromBankCode returns the BICs of the bank code, the best ranked first. The
@@ -63,33 +68,19 @@ func BICFromBankCode(countryCode, bankCode string) (BIC, error) {
 // a nil error, if the bank code is known but none of its records has a BIC.
 func BICCandidatesFromBankCode(countryCode, bankCode string) ([]BIC, error) {
 	countryCode, bankCode = clean(countryCode), clean(bankCode)
-	banks := BanksByCode(countryCode, bankCode)
-	if len(banks) == 0 {
+	bics, known := defaultRegistry.countryBanks(countryCode).bicsWithCode(bankCode)
+	if !known {
 		return nil, newError(ErrInvalidBankCode, "unknown bank code for country %s", quoteInput(countryCode))
 	}
-	sorted := sortByRank(banks)
 	var out []BIC
-	seen := map[string]bool{}
-	for _, b := range sorted {
-		if b.BIC == "" || seen[b.BIC] {
-			continue
-		}
-		seen[b.BIC] = true
-		bic, err := ParseBIC(b.BIC)
+	for _, s := range bics {
+		bic, err := ParseBIC(s)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, bic)
 	}
 	return out, nil
-}
-
-// sortByRank returns the banks ordered by their lookup rank, the best first. Banks of the
-// same rank keep their order.
-func sortByRank(banks []*Bank) []*Bank {
-	sorted := append([]*Bank(nil), banks...)
-	sort.SliceStable(sorted, func(i, j int) bool { return rankLess(sorted[j], sorted[i]) })
-	return sorted
 }
 
 // String returns the BIC.
@@ -174,62 +165,64 @@ func (b BIC) Type() string {
 // Banks returns the bank records of the BIC, the best ranked first. Records of the same
 // rank are ordered by name and bank code.
 func (b BIC) Banks() []*Bank {
-	banks := BanksByBIC(string(b))
-	sort.SliceStable(banks, func(i, j int) bool {
-		if banks[i].Name != banks[j].Name {
-			return banks[i].Name < banks[j].Name
-		}
-		return banks[i].BankCode < banks[j].BankCode
-	})
-	return sortByRank(banks)
+	cb, records := rankedRecords(string(b))
+	return cb.banks(len(records), func(i int) uint32 { return records[i] })
 }
 
-func (b BIC) rankedBanks() []*Bank {
-	banks := b.Banks()
-	if len(banks) == 0 && b.BranchCode() != "" {
+// rankedRecords returns the registry of the country of bic and the indexes of the records
+// of bic in it, in the order of BIC.Banks, which the registry holds: nothing is sorted or
+// allocated.
+func rankedRecords(bic string) (*countryBanks, []uint32) {
+	bic = clean(bic)
+	cb := defaultRegistry.countryBanks(slice(bic, 4, 6))
+	return cb, cb.rankedWithBIC(canonicalBIC(bic))
+}
+
+// ranked is like rankedRecords, with the fallback of a branch to its institution.
+func (b BIC) ranked() (*countryBanks, []uint32) {
+	cb, records := rankedRecords(string(b))
+	if len(records) == 0 && b.BranchCode() != "" {
 		// Not every national registry lists branches, so fall back to the institution.
-		banks = BIC(string(b)[:8]).Banks()
+		cb, records = rankedRecords(string(b)[:8])
 	}
-	return banks
+	return cb, records
 }
 
-func (b BIC) lookupValues(get func(*Bank) string) []string {
-	var out []string
-	seen := map[string]bool{}
-	for _, bank := range b.rankedBanks() {
-		if v := get(bank); v != "" && !seen[v] {
-			seen[v] = true
-			out = append(out, v)
-		}
-	}
-	return out
+func (b BIC) lookupValues(field func(*bankRec) uint32) []string {
+	cb, records := b.ranked()
+	return cb.distinct(records, field)
 }
 
 // Bank returns the best ranked bank record of the BIC, or nil. For a branch BIC that the
 // registry doesn't list, it is the record of the institution.
 func (b BIC) Bank() *Bank {
-	if banks := b.rankedBanks(); len(banks) > 0 {
-		return banks[0]
+	cb, records := b.ranked()
+	if len(records) == 0 {
+		return nil
 	}
-	return nil
+	bank := cb.bank(records[0])
+	return &bank
 }
 
 // Exists reports whether the BIC is in the registry.
-func (b BIC) Exists() bool { return len(b.Banks()) > 0 }
+func (b BIC) Exists() bool {
+	_, records := rankedRecords(string(b))
+	return len(records) > 0
+}
 
 // DomesticBankCodes returns the country specific bank codes associated with the BIC.
 func (b BIC) DomesticBankCodes() []string {
-	return b.lookupValues(func(bank *Bank) string { return bank.BankCode })
+	return b.lookupValues(func(rec *bankRec) uint32 { return rec.code })
 }
 
 // BankNames returns the names of the banks associated with the BIC.
 func (b BIC) BankNames() []string {
-	return b.lookupValues(func(bank *Bank) string { return bank.Name })
+	return b.lookupValues(func(rec *bankRec) uint32 { return rec.name })
 }
 
 // BankShortNames returns the short names of the banks associated with the BIC.
 func (b BIC) BankShortNames() []string {
-	return b.lookupValues(func(bank *Bank) string { return bank.ShortName })
+	return b.lookupValues(func(rec *bankRec) uint32 { return rec.short })
 }
 
 // SEPASchemes returns the SEPA schemes the institution of the BIC takes part in, according
@@ -242,7 +235,7 @@ func (b BIC) SEPASchemes() []SEPAScheme {
 		schemes, _ = sepaSchemesOf(string(b)[:8])
 	}
 	out := append([]SEPAScheme(nil), schemes...)
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }
 

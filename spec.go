@@ -159,33 +159,12 @@ func canonicalBIC(bic string) string {
 	return bic
 }
 
-// rankLess reports whether a ranks lower than b for lookups by bank code. Records are
-// ranked by status, whether they have a BIC, whether it is the BIC of the primary office,
-// Primary and finally the canonical BIC as a stable tie-break.
-func rankLess(a, b *Bank) bool {
-	ka, kb := rankKey(a), rankKey(b)
-	for i := 0; i < 4; i++ {
-		if ka.ints[i] != kb.ints[i] {
-			return ka.ints[i] < kb.ints[i]
-		}
-	}
-	return ka.bic < kb.bic
-}
-
-type lookupKey struct {
-	ints [4]int
-	bic  string
-}
-
-func rankKey(bank *Bank) lookupKey {
-	bic := ""
-	if bank.BIC != "" {
-		bic = canonicalBIC(bank.BIC)
-	}
-	return lookupKey{
-		ints: [4]int{statusRank[bank.Status], b2i(bic != ""), b2i(bic != "" && len(bic) == 8), b2i(bank.Primary)},
-		bic:  bic,
-	}
+// rankOf returns the lookup rank of a bank record, higher being better. Records are ranked
+// by status, whether they have a BIC, whether it is the BIC of the primary office (bic is
+// the canonical BIC) and primary, in that order, which the bits of the rank follow.
+// Records of the same rank are ordered by canonical BIC, see countryBanks.rankLess.
+func rankOf(status BankStatus, bic string, primary bool) uint8 {
+	return uint8(statusRank[status])<<3 | uint8(b2i(bic != ""))<<2 | uint8(b2i(len(bic) == 8))<<1 | uint8(b2i(primary))
 }
 
 func b2i(b bool) int {

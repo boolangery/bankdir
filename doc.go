@@ -13,8 +13,9 @@
 //	fmt.Println(iban.BankName()) // Commerzbank
 //
 // The registry data is updated weekly from the official sources by cmd/bankdir-update,
-// embedded in the package and loaded lazily per country. Package bicdir adds a worldwide
-// directory of BICs from GLEIF.
+// embedded in the package and loaded lazily per country; Preload loads it all at once, for
+// services that would rather not load it while serving a request. Package bicdir adds a
+// worldwide directory of BICs from GLEIF.
 //
 // All functions are safe for concurrent use and never panic on untrusted input, except
 // the Must* functions. Lookups return copies of the registry records. Inputs are

@@ -85,3 +85,12 @@ func TestLookAlikeCharacters(t *testing.T) {
 		t.Error("the long s was case-folded to S")
 	}
 }
+
+func TestPreload(t *testing.T) {
+	if err := Preload(); err != nil {
+		t.Fatal(err)
+	}
+	if dir == nil || len(dir.recs) == 0 {
+		t.Fatal("the directory is not loaded")
+	}
+}
