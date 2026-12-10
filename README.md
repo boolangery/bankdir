@@ -140,10 +140,10 @@ and, if you use it, `bicdir.Preload()`.
 | Country names | the first BIC validated | 5 KB | 23 KB |
 | SEPA schemes | the first `SEPASchemes` call | 156 KB | 52 KB |
 | SEPA reachability | the first `SEPAReachability` call | 139 KB | 32 KB (3,500 BICs) |
-| Banks of one country | the first bank lookup in that country | 4.1 MB for all | 3.5 MB for all 47 countries: UA 1.1 MB, DE 0.5 MB, DK 0.4 MB, most under 0.1 MB |
+| Banks of one country | the first bank lookup in that country | 4.1 MB for all | 3.6 MB for all 47 countries: UA 1.1 MB, DE 0.5 MB, DK 0.4 MB, most under 0.1 MB |
 | `bicdir` | the first `bicdir` call | 4.8 MB | 3.4 MB |
 
-With everything loaded, the heap holds 7.2 MB in fewer than 3,000 objects, and a garbage
+With everything loaded, the heap holds 7.3 MB in fewer than 3,000 objects, and a garbage
 collection takes about 0.6 ms (measured with Go 1.24 on amd64). The embedded files add to the
 size of the binary, not to the heap, and `bicdir` is only linked into programs that import it.
 `go test -bench Load ./...` reports these figures (`retained-B`, `retained-objects`, `gc-ns`).
